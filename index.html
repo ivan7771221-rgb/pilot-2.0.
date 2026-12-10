@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Клинический кейс 2.0.</title>
+<title>Клинический кейс 2.0: виртуальный пациент</title>
 <style>
   :root {
     --font: system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
@@ -448,7 +448,7 @@ const SIMPLE_QUESTIONS = [
 const HARD_QUESTIONS = [
   {
     id: 6, type: "single", weight: 2,
-    text: "Выясняется, что дома у пациента — ребёнок 7 лет, у которого за неделю до болезни отца появились сухой кашель и субфебрилитет; в классе — несколько похожих случаев. Какая этиология наиболее вероятна и как это меняет тактику?",
+    text: "Выясняется, что дома у пациента — ребёнок 7 лет, у которого за неделю до болезни отца появились кашель и субфебрилитет; в классе — несколько похожих случаев. Какая этиология наиболее вероятна и как это меняет тактику?",
     options: ["Mycoplasma pneumoniae; макролид (азитромицин/кларитромицин)", "S. pneumoniae; амоксициллин в повышенной дозе", "Вирусная инфекция; противовирусные", "Микобактерия туберкулёза; противотуберкулёзная терапия"],
     correct: 0,
     comment: "Семейный очаг (ребёнок с сухим кашлем, случаи в классе) + «сетчатая» инфильтрация + умеренный лейкоцитоз = микоплазма.",
@@ -506,12 +506,11 @@ const state = {
   researchScore: 0,
   answers: {},
   q1Locked: false,
-  anamnesisRevealed: [], // Массив ID раскрытых вопросов анамнеза
+  anamnesisRevealed: [],
   timerStarted: false,
   timerSeconds: 900,
   timerInterval: null,
   timerExpired: false,
-  // Секретный симптом
   secretAnswered: false,
   secretCorrect: false,
 };
@@ -548,7 +547,7 @@ function sectionContent(key) {
     const isNeeded = NEEDED.has(key);
     const cls = isNeeded ? "ok" : "err";
     const prefix = isNeeded ? "✅ Показано." : "❌ Не показано.";
-    html += `<div class="research-feedback ${cls}"><b>${prefix}</b> ${RESEARCH_COMMENTS[key]}</div>`;
+    html += `<div class="research-feedback ${cls}"><b>${prefix}</b></div>`;
   }
   return html;
 }
@@ -560,7 +559,7 @@ function headerHtml(stage) {
         ФГБОУ «Российский университет медицины» Минздрава России<br>
         Кафедра госпитальной терапии №2
       </div>
-      <div class="title">Клинический кейс 2.0.</div>
+      <div class="title">Клинический кейс 2.0.: виртуальный пациент</div>
       <div class="badge">ПИЛОТ</div>
       <div class="stage-badge">Этап ${stage} из 3</div>
     </div>
@@ -708,7 +707,7 @@ function checkSecretAnswer(variant) {
   
   setTimeout(() => {
     closeSecretModal();
-    render(); // Обновляем интерфейс, чтобы зафиксировать состояние
+    render(); 
   }, 3000);
 }
 
@@ -986,7 +985,6 @@ function renderResult() {
   const maxTotal = 16;
   let percent = gradePercent(total, maxTotal);
   
-  // === БОНУС ЗА СЕКРЕТНЫЙ СИМПТОМ ===
   let bonusApplied = false;
   let originalTotal = total;
   
@@ -1004,7 +1002,6 @@ function renderResult() {
   else if (percent <= 89) { grade = "хорошо"; color = "var(--ok)"; }
   else { grade = "отлично"; color = "var(--ok)"; }
 
-  // Достижения
   const ach = [];
   if (researchTotal === 5 && !state.opened.some(k => EXTRA.has(k))) ach.push({ icon: "🏅", text: "Идеальная диагностика" });
   if (qTotal === 11) ach.push({ icon: "🏅", text: "Без права на ошибку" });

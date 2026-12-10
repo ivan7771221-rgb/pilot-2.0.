@@ -1,0 +1,1120 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Клинический кейс 2.0: виртуальный пациент</title>
+<style>
+  :root {
+    --font: system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+    --bg: #f6f8fb;
+    --card: #ffffff;
+    --border: #dce3ec;
+    --accent: #1f5fbf;
+    --accent-light: #eaf1fb;
+    --btn-bg: #eef4fc;
+    --text: #1f2937;
+    --muted: #5b6b7f;
+    --ok: #1a7f4b;
+    --ok-bg: #e9f7ef;
+    --err: #c0392b;
+    --err-bg: #fdecea;
+    --gray-bar: #dce3ec;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 24px 16px 48px;
+    background: var(--bg);
+    font-family: var(--font);
+    color: var(--text);
+  }
+  .container { max-width: 980px; margin: 0 auto; }
+  .header {
+    text-align: center;
+    margin-bottom: 24px;
+  }
+  .header .uni {
+    font-size: 16px;
+    color: var(--muted);
+    line-height: 1.55;
+    font-weight: 500;
+  }
+  .header .title {
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--text);
+    margin-top: 16px;
+  }
+  .header .badge {
+    display: inline-block;
+    background: var(--accent-light);
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 4px 12px;
+    border-radius: 999px;
+    letter-spacing: .4px;
+    margin-top: 6px;
+  }
+  .header .stage-badge {
+    display: inline-block;
+    background: var(--accent-light);
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 12px;
+    border-radius: 999px;
+    margin-top: 14px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin: 10px 0;
+    box-shadow: 0 1px 3px rgba(16,24,40,.06);
+  }
+  .card .card-title {
+    font-weight: 600;
+    font-size: 14.5px;
+    color: var(--accent);
+    margin-bottom: 8px;
+    letter-spacing: .2px;
+  }
+  .card .card-body {
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--text);
+  }
+  .card ul { margin: 0; padding-left: 18px; }
+
+  /* Стили для выделенного блока инструкции */
+  .instruction-block {
+    background: #ffffff;
+    border: 2px solid var(--accent);
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin: 15px 0;
+    box-shadow: 0 4px 12px rgba(31, 95, 191, 0.08);
+  }
+  .instruction-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .timer-box {
+    font-family: monospace;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+    background: var(--accent-light);
+    padding: 4px 10px;
+    border-radius: 6px;
+  }
+  .timer-box.expired { color: var(--err); background: var(--err-bg); }
+  .timer-text {
+    font-size: 13px;
+    color: var(--err);
+    font-weight: 600;
+    margin-top: 4px;
+    display: none;
+  }
+  .progress-wrap {
+    margin-top: 12px;
+    background: var(--gray-bar);
+    border-radius: 6px;
+    height: 8px;
+    overflow: hidden;
+  }
+  .progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.3s ease;
+  }
+  .progress-text {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 6px;
+    font-weight: 600;
+  }
+
+  /* Сетка кнопок */
+  .section-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .section-cell { display: flex; flex-direction: column; }
+  .section-btn {
+    width: 100%;
+    padding: 9px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    font-family: var(--font);
+    color: var(--accent);
+    background: var(--btn-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    cursor: pointer;
+    text-align: left;
+    transition: background .15s ease;
+  }
+  .section-btn:hover:not(:disabled) { background: #e0eaf8; }
+  .section-btn:disabled {
+    background: #f2f5f9;
+    color: var(--muted);
+    cursor: default;
+  }
+  .section-output {
+    display: none;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    margin-top: 6px;
+    font-size: 13px;
+    line-height: 1.55;
+  }
+  .section-output.open { display: block; }
+  .section-output table { border-collapse: collapse; font-size: 12.5px; width: 100%; }
+  .section-output th { border: 1px solid var(--border); padding: 6px 10px; background: var(--accent-light); text-align: left; font-weight: 600; }
+  .section-output td { border: 1px solid var(--border); padding: 6px 10px; }
+  
+  .btn {
+    display: inline-block;
+    padding: 10px 22px;
+    font-size: 14px;
+    font-weight: 600;
+    font-family: var(--font);
+    color: #fff;
+    background: var(--accent);
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    margin-top: 14px;
+  }
+  .btn:hover { opacity: .92; }
+  .btn-finish { background: var(--ok); }
+  
+  /* Кнопки анамнеза */
+  .anamnesis-btn {
+    display: block;
+    width: 100%;
+    text-align: left;
+    padding: 8px 12px;
+    margin: 4px 0;
+    font-size: 13px;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    cursor: pointer;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .anamnesis-btn:hover { background: var(--accent-light); }
+  .anamnesis-btn:disabled { background: #f2f5f9; color: var(--muted); cursor: default; border-style: dashed; }
+
+  .question { margin-top: 18px; }
+  .question-header { font-weight: 600; font-size: 14.5px; color: var(--text); margin-bottom: 8px; line-height: 1.5; }
+  .option { display: flex; align-items: flex-start; gap: 8px; padding: 6px 8px; border-radius: 6px; cursor: pointer; font-size: 13.5px; line-height: 1.45; }
+  .option:hover { background: var(--accent-light); }
+  .option input { margin-top: 3px; }
+  
+  .feedback {
+    margin-top: 8px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 13.5px;
+    line-height: 1.5;
+    border-left: 4px solid var(--ok);
+    background: var(--ok-bg);
+    display: none;
+  }
+  .feedback.show { display: block; }
+  .feedback.err { border-left-color: var(--err); background: var(--err-bg); }
+  .feedback .muted { color: var(--muted); font-style: italic; margin-top: 6px; }
+  
+  .research-feedback { margin-top: 8px; padding: 10px 12px; border-radius: 8px; font-size: 13px; line-height: 1.5; }
+  .research-feedback.ok { background: var(--ok-bg); border-left: 4px solid var(--ok); }
+  .research-feedback.err { background: var(--err-bg); border-left: 4px solid var(--err); }
+
+  .result-total { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; box-shadow: 0 1px 3px rgba(16,24,40,.06); }
+  .result-total .label { font-size: 13px; color: var(--muted); }
+  .result-total .score { font-size: 26px; font-weight: 700; margin-top: 4px; }
+  .result-total .scale { font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+  .result-total .breakdown { font-size: 13px; color: var(--muted); margin-top: 8px; }
+  
+  .achievements-box { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin: 15px 0; box-shadow: 0 1px 3px rgba(16,24,40,.06); }
+  .ach-title { font-size: 16px; font-weight: 700; color: var(--text); margin-bottom: 12px; }
+  .ach-grid { display: flex; gap: 10px; flex-wrap: wrap; }
+  .ach-item { position: relative; background: var(--accent-light); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; display: flex; align-items: center; gap: 10px; font-size: 13.5px; font-weight: 600; color: var(--text); cursor: help; }
+  .ach-item.locked { background: #f2f5f9; color: var(--muted); opacity: 0.7; }
+  .ach-tooltip { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); background: var(--text); color: #fff; padding: 8px 12px; border-radius: 6px; font-size: 12px; line-height: 1.4; width: 220px; text-align: center; opacity: 0; visibility: hidden; transition: opacity 0.2s; z-index: 10; pointer-events: none; margin-bottom: 6px; }
+  .ach-item:hover .ach-tooltip { opacity: 1; visibility: visible; }
+
+  .block-title { font-weight: 700; font-size: 16px; color: var(--text); margin: 18px 0 6px; }
+  .row { border-radius: 8px; padding: 10px 12px; margin: 6px 0; font-size: 13.5px; line-height: 1.5; border-left: 4px solid var(--ok); background: var(--ok-bg); }
+  .row.err { border-left-color: var(--err); background: var(--err-bg); }
+  .row .delta { font-weight: 700; }
+  .row .muted { color: var(--muted); font-style: italic; margin-top: 4px; }
+
+  /* Скрытый симптом */
+  .secret-word {
+    border-bottom: 1px dashed var(--accent);
+    color: var(--accent);
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .secret-word:hover { background: var(--accent-light); }
+
+  /* Модальное окно */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(16, 24, 40, 0.6);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-content {
+    background: #fff;
+    border-radius: 12px;
+    padding: 24px;
+    max-width: 500px;
+    width: 90%;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    position: relative;
+  }
+  .modal-close {
+    position: absolute; top: 12px; right: 16px; font-size: 20px; cursor: pointer; color: var(--muted);
+  }
+  .modal-title { font-size: 18px; font-weight: 700; color: var(--accent); margin-bottom: 10px; }
+  .modal-option { display: block; padding: 10px; margin: 6px 0; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; font-size: 14px; }
+  .modal-option:hover { background: var(--accent-light); }
+</style>
+</head>
+<body>
+<div class="container" id="app"></div>
+
+<!-- Модальное окно для секретного вопроса -->
+<div class="modal-overlay" id="secretModal">
+  <div class="modal-content">
+    <span class="modal-close" onclick="closeSecretModal()">&times;</span>
+    <div class="modal-title">Вы обратили внимание на деталь?</div>
+    <p style="font-size: 14px; line-height: 1.5; color: var(--text);">
+      Мокрота слизисто-гнойная. Какое звено патогенеза это отражает и какие возбудители наиболее вероятны?
+    </p>
+    <div id="secretOptions">
+      <div class="modal-option" onclick="checkSecretAnswer(0)">Аллергическая реакция (эозинофилы)</div>
+      <div class="modal-option" onclick="checkSecretAnswer(1)">Бактериальное воспаление (нейтрофилы, пневмококк)</div>
+      <div class="modal-option" onclick="checkSecretAnswer(2)">Вирусная инфекция (лимфоциты)</div>
+      <div class="modal-option" onclick="checkSecretAnswer(3)">Туберкулез (казеозный некроз)</div>
+    </div>
+    <div id="secretResult" style="display: none; margin-top: 15px; padding: 10px; border-radius: 8px; font-size: 13.5px; line-height: 1.5;"></div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// ДАННЫЕ
+// ============================================================
+const PATIENT = {
+  demographics: "Мужчина, 38 лет",
+  complaints: [
+    "повышение температуры тела до 38.8 °C",
+    "кашель с мокротой <span class='secret-word' onclick='openSecretModal()'>слизисто-гнойного</span> характера",
+    "общая слабость",
+  ],
+  onset: "Заболел 2 дня назад — с 10 декабря.",
+  anamnesis: [
+    { id: "work", text: "Условия труда: работает на рынке под открытым небом." },
+    { id: "smoke", text: "Курение: курит 15 лет по 1 пачке в день." },
+    { id: "chronic", text: "Хронические заболевания: в анамнезе отрицает; постоянно лекарств не принимает." },
+    { id: "allergy", text: "Аллергологический анамнез: аллергия на цефтриаксон — сыпь, отек." },
+    { id: "genetic", text: "Наследственность: не отягощена." },
+  ],
+  exam: [
+    "Общее состояние: средней тяжести, сознание ясное.",
+    "Кожные покровы: обычной окраски, умеренная бледность. Цианоза нет. Температура тела 38.8 °C.",
+    "Перкуссия: притупление перкуторного звука справа в нижних отделах.",
+    "Аускультация: дыхание жесткое, справа в нижних отделах — влажные мелкопузырчатые хрипы.",
+    "Витальные показатели: ЧСС 88 уд/мин; ЧДД 18 в мин; АД 125/80 мм рт.ст.; SpO₂ 97%.",
+  ],
+  labs_cbc: [
+    ["Гемоглобин", "142 г/л", "130–160 г/л"],
+    ["Эритроциты", "4.6 × 10¹²/л", "4.0–5.0 × 10¹²/л"],
+    ["Лейкоциты", "14.2 × 10⁹/л", "4.0–9.0 × 10⁹/л"],
+    ["Палочкоядерные", "12%", "1–6%"],
+    ["Сегментоядерные", "68%", "47–72%"],
+    ["Лимфоциты", "16%", "19–37%"],
+    ["Моноциты", "3%", "3–11%"],
+    ["Эозинофилы", "1%", "0.5–5%"],
+    ["Базофилы", "0%", "0–1%"],
+    ["СОЭ", "32 мм/ч", "2–10 мм/ч"],
+  ],
+  labs_bio: [
+    ["Общий белок", "72 г/л", "64–83 г/л"],
+    ["Креатинин", "88 мкмоль/л", "62–106 мкмоль/л"],
+    ["СКФ (CKD-EPI)", "92 мл/мин/1.73 м²", ">90 мл/мин/1.73 м²"],
+    ["АСТ", "24 Ед/л", "до 40 Ед/л"],
+    ["АЛТ", "28 Ед/л", "до 41 Ед/л"],
+    ["Общий билирубин", "14 мкмоль/л", "3.4–20.5 мкмоль/л"],
+    ["СРБ", "18 мг/л", "<5 мг/л"],
+  ],
+  gas: "Анализ газового состава артериальной крови:<br>pH — 7.40; pO₂ — 95 мм рт.ст.; pCO₂ — 38 мм рт.ст.; HCO₃⁻ — 24 ммоль/л; SaO₂ — 97%; лактат — 1.2 ммоль/л.<br><br><b>Заключение:</b> показатели кислотно-основного состояния и оксигенации в пределах нормы; признаков дыхательной недостаточности и гипоксемии нет.",
+  xray: "Рентгенография органов грудной клетки (в двух проекциях): в нижней доле правого легкого определяется участок инфильтрации легочной ткани — гомогенное затемнение с нечеткими, размытыми контурами, без четкой границы с окружающей легочной тканью. Тень неоднородная, средней интенсивности; на фоне затемнения прослеживается усиление легочного рисунка. Корень правого легкого несколько расширен, структурность его сохранена. Синусы справа — воздушны, без признаков выпота. Средостение не смещено, тень сердца в пределах нормы. Левое легкое без очаговых и инфильтративных изменений.<br><br><b>Заключение:</b> рентгенологическая картина инфильтративного процесса в нижней доле правого легкого (пневмония).",
+  sputum: "<b>Характер:</b> слизисто-гнойная, вязкая.<br><b>Цвет:</b> серовато-жёлтый.<br><b>Консистенция:</b> умеренно вязкая.<br><b>Микроскопия:</b><br>— лейкоциты — 25–30 в поле зрения (значимая концентрация);<br>— эпителиальные клетки плоского эпителия — единичные (качество образца удовлетворительное);<br>— эритроциты — единичные;<br>— флора — смешанная, грамположительные кокки в небольшом количестве;<br>— грамотрицательная флора — не выявлена;<br>— эластические волокна, атипичные клетки, друзы актиномицета, микобактерии — не обнаружены.<br><br><b>Заключение:</b> картина слизисто-гнойной мокроты с умеренным лейкоцитозом; данных за туберкулёз, опухолевый процесс или специфическую инфекцию нет.",
+  ct: "Протокол КТ ОГК (без контрастирования):<br>В нижней доле правого лёгкого определяется участок уплотнения лёгочной ткани по типу «матового стекла» с участками консолидации, размером до 3.5 × 2.8 см, с нечёткими контурами. Очагов деструкции, полостей, бронхоэктазов не выявлено. Плевральные синусы свободны, жидкости в плевральных полостях нет. Лимфоузлы средостения не увеличены (до 8 мм). Трахея и бронхи проходимы. Костные структуры без особенностей.<br><br><b>Заключение:</b> КТ-картина инфильтративных изменений в нижней доле правого лёгкого, соответствует пневмонии. Данных за осложнённое течение, новообразование или интерстициальный процесс нет.",
+  us: "Протокол УЗИ плевральных полостей:<br>В правой и левой плевральных полостях свободной жидкости не выявлено. Листки плевры не утолщены, признаков фибринозных наложений нет. При пробе с дыханием скольжение лёгкого сохранено с обеих сторон. Эхопризнаков осумкованных скоплений жидкости, эмпиемы или пневмоторакса не получено.<br><br><b>Заключение:</b> свободной жидкости в плевральных полостях нет; признаков эмпиемы, осумкованного выпота и пневмоторакса не выявлено.",
+  fvd: "Протокол ФВД:<br>ЖЕЛ — 92% от должной; ОФВ₁ — 88% от должной; ОФВ₁/ФЖЕЛ — 78% (норма > 70%). Бронходилатационный тест отрицательный (прирост ОФВ₁ < 12% и < 200 мл). Кривая «поток-объём» без признаков бронхиальной обструкции. Диффузионная способность (DLCO) в пределах нормы.<br><br><b>Заключение:</b> нарушений вентиляционной функции не выявлено; признаков бронхиальной обструкции нет.",
+  fbs: "Протокол фибробронхоскопии:<br>Просвет трахеи и бронхов проходим. Слизистая бронхов умеренно гиперемирована, отёчна; в нижнедолевых бронхах справа — небольшое количество слизисто-гнойного секрета. Опухолевого роста, инородных тел, кровоточивости не выявлено. Лаваж не выполнялся. Биопсия не проводилась.<br><br><b>Заключение:</b> катаральный эндобронхит; данных за опухоль, инородное тело или локальный гнойный процесс нет.",
+};
+
+const RESEARCH_COMMENTS = {
+  exam: "Объективный осмотр — обязательный этап: позволяет оценить тяжесть, выявить локальную симптоматику и витальные показатели для CRB-65.",
+  cbc: "ОАК показан: лейкоцитоз и сдвиг формулы подтверждают бактериальное воспаление.",
+  bio: "Биохимия показана для оценки безопасности АБТ (функция почек/печени) и тяжести.",
+  sputum: "Клинический анализ мокроты показан при продуктивном кашле: оценка качества образца, характера воспаления и ориентировочной флоры; микроскопия неспецифична.",
+  xray: "Рентгенография ОГК — ключевой метод подтверждения инфильтрации при ВП.",
+  gas: "Газометрия артериальной крови не показана: у пациента SpO₂ 97%, нет признаков дыхательной недостаточности, нарушения сознания или решения вопроса о переводе в ОРИТ.",
+  ct: "КТ ОГК при нетяжёлой ВП с типичной рентгенологической картиной не показана — не меняет тактику.",
+  us: "УЗИ плевральных полостей не показано при отсутствии признаков выпота (синусы воздушны, плевральных болей нет).",
+  fvd: "ФВД не показана при острой ВП — не диагностирует пневмонию и не влияет на выбор АБТ.",
+  fbs: "Бронхоскопия не показана при типичной нетяжёлой ВП.",
+};
+
+const SECTIONS_ORDER = ["exam", "cbc", "bio", "sputum", "xray", "gas", "ct", "us", "fvd", "fbs"];
+const NEEDED = new Set(["exam", "cbc", "bio", "sputum", "xray"]);
+const EXTRA = new Set(["gas", "ct", "us", "fvd", "fbs"]);
+
+const SECTION_TITLES = {
+  exam: "🩺 Объективный осмотр",
+  cbc: "🩸 Общий анализ крови",
+  bio: "🧪 Биохимический анализ крови",
+  sputum: "🧫 Клинический анализ мокроты",
+  xray: "🩻 Рентгенография органов грудной клетки",
+  gas: "🫁 Газовый состав артериальной крови",
+  ct: "🔍 КТ органов грудной клетки",
+  us: "📡 УЗИ плевральных полостей",
+  fvd: "💨 ФВД (спирометрия)",
+  fbs: "🔭 Бронхоскопия",
+};
+
+const SIMPLE_QUESTIONS = [
+  {
+    id: 1, type: "single", weight: 1,
+    text: "Наиболее вероятный диагноз?",
+    options: ["Внебольничная пневмония", "Нозокомиальная пневмония", "Острый бронхит", "Правосторонний плеврит"],
+    correct: 0,
+    comment: "Клиника (лихорадка, кашель со слизисто-гнойной мокротой, локальная аускультативная симптоматика) + рентгенологическая инфильтрация в нижней доле правого легкого + начало вне стационара = внебольничная пневмония. Нозокомиальная исключается анамнезом, бронхит — отсутствием инфильтрации, плеврит — воздушными синусами и отсутствием плевральных болей.",
+  },
+  {
+    id: 2, type: "single", weight: 1,
+    text: "Какой шкалой клинической оценки тяжести состояния пациента нужно воспользоваться для определения места лечения (амбулаторно/стационар) в данной ситуации?",
+    options: ["CRB-65", "SMART-COP", "CURB-65", "PSI (PORT)"],
+    correct: 0,
+    comment: "CRB-65 рекомендована для решения вопроса об амбулаторном или стационарном лечении. У пациента CRB-65 = 0 (сознание ясное, ЧДД < 30, АД не снижено, возраст < 65) — показано амбулаторное лечение.",
+  },
+  {
+    id: 3, type: "single", weight: 1,
+    text: "Какой антибактериальный препарат показан пациенту?",
+    options: ["Амоксициллин", "Цефтриаксон", "Ванкомицин", "Левофлоксацин"],
+    correct: 0,
+    comment: "При нетяжёлой ВП у амбулаторного пациента без сопутствующих заболеваний и без приёма АБТ за последние 3 месяца препарат выбора — амоксициллин. Цефтриаксон противопоказан из-за аллергии (сыпь, отёк).",
+  },
+  {
+    id: 4, type: "single", weight: 1,
+    text: "Когда и как оценивается эффективность стартовой антибактериальной терапии?",
+    options: ["Через 48–72 часа по клинической картине", "Через 12 часов по уровню лейкоцитов", "Через 7 дней по рентгенографии", "Сразу после первой дозы"],
+    correct: 0,
+    comment: "Эффективность стартовой АБТ оценивается через 48–72 ч по клинической картине.",
+  },
+  {
+    id: 5, type: "single", weight: 1,
+    text: "Через какое время целесообразно выполнить контрольную рентгенографию органов грудной клетки у курильщика с сохраняющимися симптомами после перенесённой внебольничной пневмонии?",
+    options: ["Через 4–6 недель / по клиническим показаниям", "На 3-й день от начала антибактериальной терапии", "Сразу после завершения курса антибактериальной терапии", "Через 1 год"],
+    correct: 0,
+    comment: "У курильщика с персистирующими симптомами контрольная рентгенография показана через 4–6 недель (или по клиническим показаниям) для исключения остаточных изменений и онкопатологии.",
+  },
+];
+
+const HARD_QUESTIONS = [
+  {
+    id: 6, type: "single", weight: 2,
+    text: "Выясняется, что дома у пациента — ребёнок 7 лет, у которого за неделю до болезни отца появились сухой кашель и субфебрилитет; в классе — несколько похожих случаев. Какая этиология наиболее вероятна и как это меняет тактику?",
+    options: ["Mycoplasma pneumoniae; макролид (азитромицин/кларитромицин)", "S. pneumoniae; амоксициллин в повышенной дозе", "Вирусная инфекция; противовирусные", "Микобактерия туберкулёза; противотуберкулёзная терапия"],
+    correct: 0,
+    comment: "Семейный очаг (ребёнок с сухим кашлем, случаи в классе) + «сетчатая» инфильтрация + умеренный лейкоцитоз = микоплазма.",
+  },
+  {
+    id: 7, type: "multi", weight: 2,
+    text: "Выберите все показания для проведения анализа газового состава артериальной крови у пациента с внебольничной пневмонией.",
+    options: ["SpO₂ < 92% / признаки гипоксемии", "ЧДД ≥ 30 в мин / признаки дыхательной недостаточности", "Нарушение сознания / необходимость оценки оксигенации при тяжёлом течении", "Решение вопроса о переводе в ОРИТ / оценка PaO₂/FiO₂", "Температура тела > 38.5 °C", "Кашель с мокротой", "Лейкоцитоз > 10 × 10⁹/л"],
+    correct: [0, 1, 2, 3],
+    comment: "Газометрия показана при гипоксемии, признаках дыхательной недостаточности, нарушении сознания и для оценки PaO₂/FiO₂.",
+  },
+  {
+    id: 8, type: "multi", weight: 2,
+    text: "Выберите все признаки, указывающие на возможную резистентную флору у пациента с внебольничной пневмонией.",
+    options: ["Предшествующая антибактериальная терапия (особенно в последние 3 месяца)", "Недавняя госпитализация / пребывание в ЛПУ (в последние 90 дней)", "Колонизация/инфекция MRSA, ESBL, Pseudomonas в анамнезе", "Проживание в доме престарелых / длительный уход", "Иммуносупрессия / сопутствующие тяжёлые заболевания", "Температура > 38.5 °C", "Кашель с мокротой", "Молодой возраст без сопутствующих заболеваний"],
+    correct: [0, 1, 2, 3, 4],
+    comment: "Признаки резистентной флоры: предшествующая АБТ (за последние 3 месяца), недавняя госпитализация/ЛПУ (за последние 90 дней), колонизация MRSA/ESBL/Pseudomonas, дом престарелых, иммуносупрессия.",
+  },
+];
+
+// ============================================================
+// ПЕРЕМЕШИВАНИЕ
+// ============================================================
+function shuffleArray(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function shuffleQuestion(q) {
+  const nq = JSON.parse(JSON.stringify(q));
+  const indices = shuffleArray(q.options.map((_, i) => i));
+  nq.options = indices.map(i => q.options[i]);
+  if (q.type === "single") {
+    nq.correct = indices.indexOf(q.correct);
+  } else {
+    nq.correct = q.correct.map(c => indices.indexOf(c));
+  }
+  return nq;
+}
+
+const SIMPLE = SIMPLE_QUESTIONS.map(shuffleQuestion);
+const HARD = HARD_QUESTIONS.map(shuffleQuestion);
+const ALL = SIMPLE.concat(HARD);
+
+// ============================================================
+// СОСТОЯНИЕ
+// ============================================================
+const state = {
+  stage: 1,
+  opened: [],
+  researchScore: 0,
+  answers: {},
+  q1Locked: false,
+  anamnesisRevealed: [], // Массив ID раскрытых вопросов анамнеза
+  timerStarted: false,
+  timerSeconds: 900,
+  timerInterval: null,
+  timerExpired: false,
+  // Секретный симптом
+  secretAnswered: false,
+  secretCorrect: false,
+};
+
+// ============================================================
+// HTML-ХЕЛПЕРЫ
+// ============================================================
+function block(title, body) {
+  return `<div class="card"><div class="card-title">${title}</div><div class="card-body">${body}</div></div>`;
+}
+
+function tableHtml(rows) {
+  let th = "";
+  for (const h of ["Показатель", "Результат", "Референс"]) th += `<th>${h}</th>`;
+  let trs = "";
+  for (const r of rows) trs += "<tr>" + r.map(c => `<td>${c}</td>`).join("") + "</tr>";
+  return `<table><tr>${th}</tr>${trs}</table>`;
+}
+
+function sectionContent(key) {
+  let html = "";
+  if (key === "exam") html = "<ul>" + PATIENT.exam.map(e => `<li>${e}</li>`).join("") + "</ul>";
+  else if (key === "cbc") html = tableHtml(PATIENT.labs_cbc);
+  else if (key === "bio") html = tableHtml(PATIENT.labs_bio);
+  else if (key === "sputum") html = `<div>${PATIENT.sputum}</div>`;
+  else if (key === "xray") html = `<div>${PATIENT.xray}</div>`;
+  else if (key === "gas") html = `<div>${PATIENT.gas}</div>`;
+  else if (key === "ct") html = `<div>${PATIENT.ct}</div>`;
+  else if (key === "us") html = `<div>${PATIENT.us}</div>`;
+  else if (key === "fvd") html = `<div>${PATIENT.fvd}</div>`;
+  else if (key === "fbs") html = `<div>${PATIENT.fbs}</div>`;
+
+  if (NEEDED.has(key) || EXTRA.has(key)) {
+    const isNeeded = NEEDED.has(key);
+    const cls = isNeeded ? "ok" : "err";
+    const prefix = isNeeded ? "✅ Показано." : "❌ Не показано.";
+    html += `<div class="research-feedback ${cls}"><b>${prefix}</b> ${RESEARCH_COMMENTS[key]}</div>`;
+  }
+  return html;
+}
+
+function headerHtml(stage) {
+  return `
+    <div class="header">
+      <div class="uni">
+        ФГБОУ «Российский университет медицины» Минздрава России<br>
+        Кафедра госпитальной терапии №2
+      </div>
+      <div class="title">Клинический кейс 2.0.: виртуальный пациент</div>
+      <div class="badge">ПИЛОТ</div>
+      <div class="stage-badge">Этап ${stage} из 3</div>
+    </div>
+  `;
+}
+
+function formatTime(secs) {
+  const m = Math.floor(secs / 60);
+  const s = secs % 60;
+  return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+}
+
+function stageIntro(stage) {
+  let instructionText = "";
+  let progressText = "";
+  let progressPercent = 0;
+
+  if (stage === 1) {
+    instructionText = `
+      <b>Инструкция: Этап 1 — Сбор данных</b><br>
+      Оцените жалобы и анамнез пациента. Выберите из списка те исследования, которые необходимы для постановки диагноза и определения тактики в данной клинической ситуации.<br><br>
+      <b>Правила начисления баллов:</b><br>
+      • За каждое правильно выбранное (нужное) исследование начисляется <b>+1 балл</b>.<br>
+      • За каждое лишнее (не показанное) исследование начисляется <b>−1 балл</b>.<br>
+      • Максимальное количество баллов за этот этап — <b>5</b>.<br>
+      • Минимальное количество — <b>0</b> (в минус уйти нельзя).
+    `;
+    const neededOpened = state.opened.filter(k => NEEDED.has(k)).length;
+    progressText = `Собрано исследований: ${neededOpened} из 5`;
+    progressPercent = (neededOpened / 5) * 100;
+  } else if (stage === 2) {
+    instructionText = `
+      <b>Инструкция: Этап 2 — Простые вопросы</b><br>
+      Ответьте на 5 вопросов, выбрав один правильный вариант ответа.<br><br>
+      <b>Правила начисления баллов:</b><br>
+      • За каждый правильный ответ начисляется <b>+1 балл</b>.<br>
+      • За неправильный ответ — <b>0 баллов</b>.<br>
+      • Максимальное количество баллов за этот этап — <b>5</b>.
+    `;
+    const answered = Object.keys(state.answers).filter(id => parseInt(id) <= 5).length;
+    progressText = `Отвечено вопросов: ${answered} из 5`;
+    progressPercent = (answered / 5) * 100;
+  } else if (stage === 3) {
+    instructionText = `
+      <b>Инструкция: Этап 3 — Сложные вопросы</b><br>
+      Ответьте на 3 вопроса. Вопрос 6 имеет один вариант ответа, вопросы 7 и 8 — множественный выбор (нужно отметить все правильные варианты).<br><br>
+      <b>Правила начисления баллов:</b><br>
+      • За каждый полностью правильный ответ начисляется <b>+2 балла</b>.<br>
+      • В вопросах с множественным выбором работает принцип «всё или ничего» (если отмечен хотя бы один неверный вариант или не отмечен хотя бы один верный — <b>0 баллов</b>).<br>
+      • Максимальное количество баллов за этот этап — <b>6</b>.<br><br>
+      Максимальный итог за всю задачу — <b>16 баллов</b>.
+    `;
+    const answered = Object.keys(state.answers).filter(id => parseInt(id) > 5).length;
+    progressText = `Отвечено вопросов: ${answered} из 3`;
+    progressPercent = (answered / 3) * 100;
+  }
+
+  const isCompleted = (stage === 1 && progressPercent === 100) || 
+                      (stage === 2 && progressPercent === 100) || 
+                      (stage === 3 && progressPercent === 100);
+  const barColor = isCompleted ? 'var(--accent)' : 'var(--gray-bar)';
+
+  return `
+    <div class="instruction-block">
+      <div class="instruction-title">
+        <span>Задание</span>
+        <div class="timer-box ${state.timerExpired ? 'expired' : ''}" id="timerDisplay">${formatTime(state.timerSeconds)}</div>
+      </div>
+      <div class="timer-text" id="timerText" style="${state.timerExpired ? 'display:block;' : ''}">Время вышло.</div>
+      <div style="margin-top: 10px; font-size: 13.5px; line-height: 1.55;">
+        ${instructionText}
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-bar" style="width: ${progressPercent}%; background: ${barColor};"></div>
+      </div>
+      <div class="progress-text">${progressText}</div>
+    </div>
+  `;
+}
+
+function firstScreenHtml() {
+  const base = block("Пациент", PATIENT.demographics)
+    + block("Жалобы",
+        "<ul>" + PATIENT.complaints.map(c => `<li>${c}</li>`).join("") + "</ul>"
+        + `<div style="margin-top:6px;">${PATIENT.onset}</div>`);
+
+  let anamnesisHtml = "";
+  for (const item of PATIENT.anamnesis) {
+    if (state.anamnesisRevealed.includes(item.id)) {
+      anamnesisHtml += `<div style="margin-bottom: 6px;">${item.text}</div>`;
+    } else {
+      let label = "";
+      if (item.id === "work") label = "Спросить про условия труда";
+      if (item.id === "smoke") label = "Спросить про курение";
+      if (item.id === "chronic") label = "Спросить про хронические заболевания";
+      if (item.id === "allergy") label = "Спросить про аллергии";
+      if (item.id === "genetic") label = "Спросить про наследственность";
+      
+      anamnesisHtml += `<button class="anamnesis-btn" onclick="revealAnamnesis('${item.id}')">${label}</button>`;
+    }
+  }
+
+  return base + block("Анамнез", anamnesisHtml);
+}
+
+function revealAnamnesis(id) {
+  if (!state.anamnesisRevealed.includes(id)) {
+    state.anamnesisRevealed.push(id);
+    render();
+  }
+}
+
+// ============================================================
+// СЕКРЕТНЫЙ СИМПТОМ
+// ============================================================
+function openSecretModal() {
+  if (state.secretAnswered) {
+    alert("Вы уже ответили на этот скрытый вопрос.");
+    return;
+  }
+  document.getElementById('secretModal').style.display = 'flex';
+}
+
+function closeSecretModal() {
+  document.getElementById('secretModal').style.display = 'none';
+}
+
+function checkSecretAnswer(variant) {
+  state.secretAnswered = true;
+  const resultDiv = document.getElementById('secretResult');
+  const optionsDiv = document.getElementById('secretOptions');
+  optionsDiv.style.display = 'none';
+  resultDiv.style.display = 'block';
+
+  if (variant === 1) {
+    state.secretCorrect = true;
+    resultDiv.style.background = 'var(--ok-bg)';
+    resultDiv.style.color = 'var(--ok)';
+    resultDiv.innerHTML = `<b>Верно!</b> Слизисто-гнойная мокрота — признак бактериального воспаления (нейтрофилы, пневмококк). Вы получаете бонус за внимательность!`;
+  } else {
+    resultDiv.style.background = 'var(--err-bg)';
+    resultDiv.style.color = 'var(--err)';
+    resultDiv.innerHTML = `<b>Неверно.</b> Слизисто-гнойная мокрота — признак бактериального воспаления (нейтрофилы). Правильный ответ: вариант 2. Бонус не начислен.`;
+  }
+  
+  setTimeout(() => {
+    closeSecretModal();
+    render(); // Обновляем интерфейс, чтобы зафиксировать состояние
+  }, 3000);
+}
+
+// ============================================================
+// РЕНДЕР ЭТАПОВ
+// ============================================================
+function render() {
+  const app = document.getElementById("app");
+  let html = headerHtml(state.stage);
+
+  if (state.stage === 1) {
+    html += stageIntro(1);
+    html += firstScreenHtml();
+    html += `<div class="block-title">Доступные исследования</div>`;
+    html += `<div class="section-grid" id="sectionGrid"></div>`;
+    html += `<button class="btn" onclick="goStage(2)">Перейти к вопросам</button>`;
+    app.innerHTML = html;
+    renderSections();
+  } else if (state.stage === 2) {
+    html += stageIntro(2);
+    html += firstScreenHtml();
+    html += renderOpenedDataHtml();
+    html += renderSimpleQuestions();
+    html += `<button class="btn" onclick="goStage(3)">Перейти к сложным вопросам</button>`;
+    app.innerHTML = html;
+    attachQuestionHandlers(SIMPLE);
+    attachQ1FeedbackHandler();
+  } else if (state.stage === 3) {
+    html += stageIntro(3);
+    html += firstScreenHtml();
+    html += renderOpenedDataHtml();
+    html += renderHardQuestions();
+    html += `<button class="btn btn-finish" onclick="finish()">Завершить</button>`;
+    app.innerHTML = html;
+    attachQuestionHandlers(HARD);
+  } else if (state.stage === 4) {
+    app.innerHTML = html + renderResult();
+  }
+}
+
+// ============================================================
+// ЭТАП 1: КНОПКИ РАЗДЕЛОВ
+// ============================================================
+function renderSections() {
+  const grid = document.getElementById("sectionGrid");
+  let html = "";
+  for (let i = 0; i < SECTIONS_ORDER.length; i += 2) {
+    const pair = SECTIONS_ORDER.slice(i, i + 2);
+    for (const key of pair) {
+      const title = SECTION_TITLES[key];
+      html += `<div class="section-cell">
+        <button class="section-btn" data-key="${key}">${title}</button>
+        <div class="section-output" id="out-${key}"></div>
+      </div>`;
+    }
+    if (pair.length === 1) html += `<div class="section-cell"></div>`;
+  }
+  grid.innerHTML = html;
+
+  grid.querySelectorAll(".section-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const key = btn.dataset.key;
+      if (state.opened.includes(key)) return;
+      const out = document.getElementById("out-" + key);
+      out.innerHTML = sectionContent(key);
+      out.classList.add("open");
+      state.opened.push(key);
+      if (NEEDED.has(key)) state.researchScore += 1;
+      if (EXTRA.has(key)) state.researchScore -= 1;
+      btn.disabled = true;
+      
+      const header = document.querySelector(".instruction-block");
+      if (header) {
+        const neededOpened = state.opened.filter(k => NEEDED.has(k)).length;
+        const progressPercent = (neededOpened / 5) * 100;
+        const isCompleted = progressPercent === 100;
+        const barColor = isCompleted ? 'var(--accent)' : 'var(--gray-bar)';
+        const bar = header.querySelector('.progress-bar');
+        if (bar) { bar.style.width = `${progressPercent}%`; bar.style.background = barColor; }
+        const txt = header.querySelector('.progress-text');
+        if (txt) txt.textContent = `Собрано исследований: ${neededOpened} из 5`;
+      }
+    });
+  });
+}
+
+// ============================================================
+// ЭТАП 2 и 3: ВОПРОСЫ
+// ============================================================
+function renderOpenedDataHtml() {
+  if (state.opened.length === 0) return block("Собранные данные", "<i>Исследования не запрашивались.</i>");
+  let parts = "";
+  for (const key of state.opened) parts += block(SECTION_TITLES[key], sectionContent(key));
+  return parts;
+}
+
+function renderSimpleQuestions() {
+  let html = "";
+  for (const q of SIMPLE) {
+    html += `<div class="question" data-qid="${q.id}">
+      <div class="question-header">Вопрос ${q.id}: ${q.text}</div>`;
+    for (let i = 0; i < q.options.length; i++) {
+      html += `<label class="option" data-opt="${i}">
+        <input type="radio" name="q${q.id}" value="${i}">
+        <span>${q.options[i]}</span>
+      </label>`;
+    }
+    if (q.id === 1) html += `<div class="feedback" id="fb-${q.id}"></div>`;
+    html += `</div>`;
+  }
+  return html;
+}
+
+function renderHardQuestions() {
+  let html = "";
+  for (const q of HARD) {
+    html += `<div class="question" data-qid="${q.id}">
+      <div class="question-header">Вопрос ${q.id}: ${q.text}</div>`;
+    if (q.type === "single") {
+      for (let i = 0; i < q.options.length; i++) {
+        html += `<label class="option" data-opt="${i}">
+          <input type="radio" name="q${q.id}" value="${i}">
+          <span>${q.options[i]}</span>
+        </label>`;
+      }
+    } else {
+      for (let i = 0; i < q.options.length; i++) {
+        html += `<label class="option" data-opt="${i}">
+          <input type="checkbox" name="q${q.id}" value="${i}">
+          <span>${q.options[i]}</span>
+        </label>`;
+      }
+    }
+    html += `</div>`;
+  }
+  return html;
+}
+
+function attachQuestionHandlers(qList) {
+  for (const q of qList) {
+    const inputs = document.querySelectorAll(`input[name="q${q.id}"]`);
+    inputs.forEach(inp => {
+      inp.addEventListener("change", () => {
+        if (q.type === "single") {
+          state.answers[q.id] = parseInt(inp.value, 10);
+        } else {
+          const checked = document.querySelectorAll(`input[name="q${q.id}"]:checked`);
+          state.answers[q.id] = Array.from(checked).map(c => parseInt(c.value, 10));
+        }
+        
+        const header = document.querySelector(".instruction-block");
+        if (header) {
+          let answered = 0, total = 0;
+          if (state.stage === 2) { answered = Object.keys(state.answers).filter(id => parseInt(id) <= 5).length; total = 5; }
+          else if (state.stage === 3) { answered = Object.keys(state.answers).filter(id => parseInt(id) > 5).length; total = 3; }
+          const progressPercent = (answered / total) * 100;
+          const isCompleted = progressPercent === 100;
+          const barColor = isCompleted ? 'var(--accent)' : 'var(--gray-bar)';
+          const bar = header.querySelector('.progress-bar');
+          if (bar) { bar.style.width = `${progressPercent}%`; bar.style.background = barColor; }
+          const txt = header.querySelector('.progress-text');
+          if (txt) txt.textContent = `Отвечено вопросов: ${answered} из ${total}`;
+        }
+      });
+    });
+  }
+}
+
+function attachQ1FeedbackHandler() {
+  const q = SIMPLE[0];
+  const inputs = document.querySelectorAll(`input[name="q${q.id}"]`);
+  inputs.forEach(inp => {
+    inp.addEventListener("change", () => {
+      if (state.q1Locked) return;
+      const val = parseInt(inp.value, 10);
+      const fb = document.getElementById("fb-" + q.id);
+      const ok = val === q.correct;
+      fb.className = "feedback show" + (ok ? "" : " err");
+      if (ok) fb.innerHTML = `<b style="color:var(--ok);">Верно.</b> ${q.options[q.correct]} — правильный диагноз.<div class="muted">${q.comment}</div>`;
+      else fb.innerHTML = `<b style="color:var(--err);">Неверно.</b> Вы выбрали: <b>${q.options[val]}</b>.<br><b>Правильный ответ:</b> <b>${q.options[q.correct]}</b>.<div class="muted">${q.comment}</div>`;
+      state.q1Locked = true;
+      inputs.forEach(i => i.disabled = true);
+    });
+  });
+}
+
+// ============================================================
+// СБОР И ПРОВЕРКА
+// ============================================================
+function collectAnswers() {
+  for (const q of SIMPLE) {
+    const checked = document.querySelector(`input[name="q${q.id}"]:checked`);
+    if (checked) state.answers[q.id] = parseInt(checked.value, 10);
+  }
+  for (const q of HARD) {
+    if (q.type === "single") {
+      const checked = document.querySelector(`input[name="q${q.id}"]:checked`);
+      if (checked) state.answers[q.id] = parseInt(checked.value, 10);
+    } else {
+      const checked = document.querySelectorAll(`input[name="q${q.id}"]:checked`);
+      state.answers[q.id] = Array.from(checked).map(c => parseInt(c.value, 10));
+    }
+  }
+}
+
+function gradePercent(total, max) {
+  return Math.ceil(total / max * 100);
+}
+
+function startTimer() {
+  if (state.timerStarted) return;
+  state.timerStarted = true;
+  state.timerInterval = setInterval(() => {
+    state.timerSeconds--;
+    if (state.timerSeconds <= 0) {
+      clearInterval(state.timerInterval);
+      state.timerExpired = true;
+      state.timerSeconds = 0;
+      const box = document.getElementById("timerDisplay");
+      const txt = document.getElementById("timerText");
+      if (box) box.classList.add("expired");
+      if (txt) txt.style.display = "block";
+    }
+    const box = document.getElementById("timerDisplay");
+    if (box) box.textContent = formatTime(state.timerSeconds);
+  }, 1000);
+}
+
+function finish() {
+  collectAnswers();
+  clearInterval(state.timerInterval);
+  state.stage = 4;
+  window.scrollTo(0, 0);
+  render();
+}
+
+function renderResult() {
+  let researchTotal = 0;
+  const researchRows = [];
+  for (const key of SECTIONS_ORDER) {
+    if (NEEDED.has(key)) {
+      if (state.opened.includes(key)) {
+        researchTotal += 1;
+        researchRows.push({ key, status: "запрошено", delta: "+1", ok: true });
+      } else {
+        researchRows.push({ key, status: "не запрошено", delta: "0", ok: false });
+      }
+    } else {
+      if (state.opened.includes(key)) {
+        researchTotal -= 1;
+        researchRows.push({ key, status: "запрошено (не показано)", delta: "−1", ok: false });
+      }
+    }
+  }
+  researchTotal = Math.max(0, researchTotal);
+
+  let qTotal = 0;
+  const details = [];
+  for (const q of ALL) {
+    let ans = state.answers[q.id];
+    let ok = false;
+    if (q.type === "single") {
+      if (typeof ans === "number" && ans === q.correct) ok = true;
+    } else {
+      const a = Array.isArray(ans) ? ans.slice().sort((x, y) => x - y) : [];
+      const c = q.correct.slice().sort((x, y) => x - y);
+      ok = a.length === c.length && a.every((v, i) => v === c[i]);
+    }
+    const got = ok ? q.weight : 0;
+    qTotal += got;
+    details.push({ q, ans, ok, got });
+  }
+
+  let total = researchTotal + qTotal;
+  const maxTotal = 16;
+  let percent = gradePercent(total, maxTotal);
+  
+  // === БОНУС ЗА СЕКРЕТНЫЙ СИМПТОМ ===
+  let bonusApplied = false;
+  let originalTotal = total;
+  
+  if (state.secretCorrect) {
+    if (total === 15) {
+      total = 16;
+      percent = 100;
+      bonusApplied = true;
+    }
+  }
+
+  let grade, color;
+  if (percent <= 64) { grade = "неудовлетворительно"; color = "var(--err)"; }
+  else if (percent <= 79) { grade = "удовлетворительно"; color = "var(--ok)"; }
+  else if (percent <= 89) { grade = "хорошо"; color = "var(--ok)"; }
+  else { grade = "отлично"; color = "var(--ok)"; }
+
+  // Достижения
+  const ach = [];
+  if (researchTotal === 5 && !state.opened.some(k => EXTRA.has(k))) ach.push({ icon: "🏅", text: "Идеальная диагностика" });
+  if (qTotal === 11) ach.push({ icon: "🏅", text: "Без права на ошибку" });
+  const q3 = SIMPLE.find(q => q.id === 3);
+  if (q3 && state.answers[3] === q3.correct) ach.push({ icon: "🏅", text: "Знаток антибиотиков" });
+  if (!state.timerExpired) ach.push({ icon: "🏅", text: "Хладнокровие" });
+  if (state.secretCorrect) ach.push({ icon: "🔍", text: "Внимательный клиницист" });
+
+  let achHtml = `<div class="achievements-box">
+    <div class="ach-title">Ваши достижения</div>
+    <div class="ach-grid">`;
+  
+  const allPossible = [
+    { name: "Идеальная диагностика", desc: "Открыты ровно 5 нужных исследований, без лишних." },
+    { name: "Без права на ошибку", desc: "Все вопросы (и простые, и сложные) отвечены верно." },
+    { name: "Знаток антибиотиков", desc: "Верно выбран антибактериальный препарат." },
+    { name: "Хладнокровие", desc: "Вы уложились в отведенное время (15 минут)." },
+    { name: "Внимательный клиницист", desc: "Вы заметили скрытую деталь в жалобах и верно ее интерпретировали." }
+  ];
+
+  for (const item of allPossible) {
+    const has = ach.find(a => a.text === item.name);
+    if (has) {
+      achHtml += `<div class="ach-item">${has.icon} ${has.text}<div class="ach-tooltip">${item.desc}</div></div>`;
+    } else {
+      achHtml += `<div class="ach-item locked">❌ ${item.name}<div class="ach-tooltip">${item.desc}</div></div>`;
+    }
+  }
+  achHtml += `</div></div>`;
+
+  let bonusMsg = "";
+  if (bonusApplied) {
+    bonusMsg = `<div style="margin-top: 10px; padding: 10px; background: var(--accent-light); border-left: 4px solid var(--accent); border-radius: 6px; font-size: 13.5px;">
+      <b>Бонус за внимательность:</b> Вы заметили скрытый симптом. Итоговый балл повышен с ${originalTotal} до ${total} (100%).
+    </div>`;
+  } else if (state.secretCorrect) {
+    bonusMsg = `<div style="margin-top: 10px; padding: 10px; background: var(--ok-bg); border-left: 4px solid var(--ok); border-radius: 6px; font-size: 13.5px;">
+      <b>Бонус за внимательность:</b> Вы заметили скрытый симптом (но ваш основной балл и так высок).
+    </div>`;
+  } else if (state.secretAnswered) {
+    bonusMsg = `<div style="margin-top: 10px; padding: 10px; background: var(--err-bg); border-left: 4px solid var(--err); border-radius: 6px; font-size: 13.5px;">
+      <b>Бонус за внимательность:</b> Вы заметили скрытый симптом, но ответили неверно. Бонус не начислен.
+    </div>`;
+  }
+
+  let html = `
+    <div class="result-total">
+      <div class="label">Итоговый результат</div>
+      <div class="score">${total} из ${maxTotal} (${percent}%) — <span style="color:${color};">${grade}</span></div>
+      ${bonusMsg}
+      <div class="scale">Шкала: 0–64% — неудовлетворительно; 65–79% — удовлетворительно; 80–89% — хорошо; 90–100% — отлично.</div>
+      <div class="breakdown">Блок «Исследования»: ${researchTotal} из 5 · Блок «Вопросы»: ${qTotal} из 11</div>
+    </div>
+    ${achHtml}
+  `;
+
+  html += `<div class="block-title">Блок «Исследования»</div>`;
+  for (const r of researchRows) {
+    html += `<div class="row${r.ok ? "" : " err"}">
+      <b>${SECTION_TITLES[r.key]}</b> — ${r.status} <span class="delta" style="color:${r.ok ? "var(--ok)" : "var(--err)"};">(${r.delta})</span>
+      <div class="muted">${RESEARCH_COMMENTS[r.key] || ""}</div>
+    </div>`;
+  }
+
+  function renderQuestionBlock(title, qlist) {
+    let out = `<div class="block-title">${title}</div>`;
+    const ids = new Set(qlist.map(q => q.id));
+    for (const d of details) {
+      if (!ids.has(d.q.id)) continue;
+      const q = d.q;
+      let your, right;
+      if (q.type === "single") {
+        your = (typeof d.ans === "number" && d.ans >= 0 && d.ans < q.options.length) ? q.options[d.ans] : "— (не отвечено)";
+        right = q.options[q.correct];
+      } else {
+        const a = Array.isArray(d.ans) ? d.ans : [];
+        your = a.length ? a.sort((x, y) => x - y).map(i => q.options[i]).join(", ") : "— (не отвечено)";
+        right = q.correct.slice().sort((x, y) => x - y).map(i => q.options[i]).join(", ");
+      }
+      out += `<div class="row${d.ok ? "" : " err"}">
+        <b>Вопрос ${q.id} — ${d.got} из ${q.weight} балл(ов)</b>
+        <div style="margin-top:4px;"><b>Ваш ответ:</b> ${your}</div>
+        <div><b>Правильный ответ:</b> ${right}</div>
+        <div class="muted">${q.comment}</div>
+      </div>`;
+    }
+    return out;
+  }
+
+  html += renderQuestionBlock("Простые вопросы (1–5)", SIMPLE);
+  html += renderQuestionBlock("Сложные вопросы (6–8)", HARD);
+
+  return html;
+}
+
+// ============================================================
+// НАВИГАЦИЯ
+// ============================================================
+function goStage(n) {
+  if (n < state.stage) return;
+  state.stage = n;
+  render();
+  if (!state.timerStarted) startTimer();
+}
+
+// ============================================================
+// СТАРТ
+// ============================================================
+render();
+startTimer();
+</script>
+</body>
+</html>

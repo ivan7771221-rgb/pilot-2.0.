@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Клинический кейс 2.0.</title>
+<title>Клинический кейс 2.0: виртуальный пациент</title>
 <style>
   :root {
     --font: system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
@@ -451,7 +451,7 @@ const HARD_QUESTIONS = [
     text: "Выясняется, что дома у пациента — ребёнок 7 лет, у которого за неделю до болезни отца появились кашель и субфебрилитет; в классе — несколько похожих случаев. Какая этиология наиболее вероятна и как это меняет тактику?",
     options: ["Mycoplasma pneumoniae; макролид (азитромицин/кларитромицин)", "S. pneumoniae; амоксициллин в повышенной дозе", "Вирусная инфекция; противовирусные", "Микобактерия туберкулёза; противотуберкулёзная терапия"],
     correct: 0,
-    comment: "Семейный очаг (ребёнок с сухим кашлем, случаи в классе) + «сетчатая» инфильтрация + умеренный лейкоцитоз = микоплазма.",
+    comment: "Семейный очаг (ребёнок с кашлем, случаи в классе) + «сетчатая» инфильтрация + умеренный лейкоцитоз = микоплазма.",
   },
   {
     id: 7, type: "multi", weight: 2,
@@ -532,13 +532,23 @@ function tableHtml(rows) {
 
 function sectionContent(key) {
   let html = "";
-  if (key === "exam") html = "<ul>" + PATIENT.exam.map(e => `<li>${e}</li>`).join("") + "</ul>";
+  
+  if (key === "exam") {
+    html = `<img src="patient.jpg" alt="Фото пациента" style="width: 100%; max-width: 400px; border-radius: 8px; margin-bottom: 12px; display: block; border: 1px solid var(--border);">
+            <ul>` + PATIENT.exam.map(e => `<li>${e}</li>`).join("") + "</ul>";
+  }
   else if (key === "cbc") html = tableHtml(PATIENT.labs_cbc);
   else if (key === "bio") html = tableHtml(PATIENT.labs_bio);
   else if (key === "sputum") html = `<div>${PATIENT.sputum}</div>`;
-  else if (key === "xray") html = `<div>${PATIENT.xray}</div>`;
+  else if (key === "xray") {
+    html = `<img src="xray.jpg" alt="Рентгенограмма ОГК" style="width: 100%; max-width: 500px; border-radius: 8px; margin-bottom: 12px; display: block; border: 1px solid var(--border);">
+            <div>${PATIENT.xray}</div>`;
+  }
   else if (key === "gas") html = `<div>${PATIENT.gas}</div>`;
-  else if (key === "ct") html = `<div>${PATIENT.ct}</div>`;
+  else if (key === "ct") {
+    html = `<img src="ct.jpg" alt="КТ ОГК" style="width: 100%; max-width: 500px; border-radius: 8px; margin-bottom: 12px; display: block; border: 1px solid var(--border);">
+            <div>${PATIENT.ct}</div>`;
+  }
   else if (key === "us") html = `<div>${PATIENT.us}</div>`;
   else if (key === "fvd") html = `<div>${PATIENT.fvd}</div>`;
   else if (key === "fbs") html = `<div>${PATIENT.fbs}</div>`;
@@ -559,7 +569,7 @@ function headerHtml(stage) {
         ФГБОУ «Российский университет медицины» Минздрава России<br>
         Кафедра госпитальной терапии №2
       </div>
-      <div class="title">Клинический кейс 2.0.</div>
+      <div class="title">Клинический кейс 2.0.: виртуальный пациент</div>
       <div class="badge">ПИЛОТ</div>
       <div class="stage-badge">Этап ${stage} из 3</div>
     </div>
@@ -826,6 +836,12 @@ function renderHardQuestions() {
   for (const q of HARD) {
     html += `<div class="question" data-qid="${q.id}">
       <div class="question-header">Вопрос ${q.id}: ${q.text}</div>`;
+      
+    // Вставляем фото семьи для вопроса 6
+    if (q.id === 6) {
+      html += `<img src="family.jpg" alt="Семья дома" style="width: 100%; max-width: 600px; border-radius: 8px; margin: 10px 0 15px; display: block; border: 1px solid var(--border);">`;
+    }
+
     if (q.type === "single") {
       for (let i = 0; i < q.options.length; i++) {
         html += `<label class="option" data-opt="${i}">
